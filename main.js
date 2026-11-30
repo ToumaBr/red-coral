@@ -4,8 +4,18 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 document.getElementById('yr').textContent = new Date().getFullYear();
 const canvas = document.getElementById('scene');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+const isMobile = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+const hideLoader = () => document.getElementById('loader').classList.add('done');
+setTimeout(hideLoader, 12000); // never leave visitors stuck on the loading screen
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference: 'high-performance' });
+} catch (e) {
+  // no WebGL (old phone, battery saver…): show the text site on a plain background
+  document.body.classList.add('no-webgl'); hideLoader();
+  throw e;
+}
+renderer.setPixelRatio(Math.min(devicePixelRatio, isMobile ? 1.5 : 2));
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.1;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -50,31 +60,40 @@ function points(n, size, color, spread) {
   g.setAttribute('position', new THREE.BufferAttribute(a, 3));
   return new THREE.Points(g, new THREE.PointsMaterial({ size, color, transparent: true, opacity: .7, depthWrite: false, blending: THREE.AdditiveBlending }));
 }
-const plankton = points(900, 0.03, 0xbfefff, 24); scene.add(plankton);
+const plankton = points(isMobile ? 300 : 900, 0.03, 0xbfefff, 24); scene.add(plankton);
 const bubbles = points(120, 0.07, 0xffffff, 6); scene.add(bubbles);
 
 // Blender assets
 const manager = new THREE.LoadingManager();
 manager.onProgress = (_, l, t) => document.getElementById('loadbar').style.width = (l / t * 100) + '%';
-manager.onLoad = () => setTimeout(() => document.getElementById('loader').classList.add('done'), 300);
+manager.onLoad = () => setTimeout(hideLoader, 300);
+manager.onError = hideLoader;
 const loader = new GLTFLoader(manager);
 const mixers = [];
 const SHOW = new THREE.Vector3(0, 1.15, -9);  // product showcase row
 const PRODUCT_X = [-4.5, -1.5, 1.5, 4.5];
-function load(url, cb) {
+// each model is downloaded and parsed once, then cloned for every placement
+function load(url, placements) {
   loader.load(url, (g) => {
-    const mixer = new THREE.AnimationMixer(g.scene);
-    g.animations.forEach((clip) => mixer.clipAction(clip).play());
-    mixers.push(mixer); cb(g.scene); scene.add(g.scene);
-  });
+    placements.forEach((place) => {
+      const obj = placements.length > 1 ? g.scene.clone(true) : g.scene;
+      const mixer = new THREE.AnimationMixer(obj);
+      g.animations.forEach((clip) => mixer.clipAction(clip).play());
+      mixers.push(mixer); place(obj); scene.add(obj);
+    });
+  }, undefined, hideLoader);
 }
-load('assets/models/coral.glb', (s) => { s.position.set(0.4, -0.2, 0); });
-load('assets/models/coral.glb', (s) => { s.position.set(-3.2, -0.3, -2.5); s.scale.setScalar(.8); s.rotation.y = 1.4; });
-load('assets/models/coral.glb', (s) => { s.position.set(3.6, -0.3, -3.5); s.scale.setScalar(.9); s.rotation.y = -2; });
-load('assets/models/coral.glb', (s) => { s.position.set(-9, -0.3, -14); s.rotation.y = 0.6; });
-load('assets/models/coral.glb', (s) => { s.position.set(9.5, -0.3, -14); s.scale.setScalar(1.1); });
-load('assets/models/fish.glb', (s) => { s.position.set(0, 0, -1); });
-load('assets/models/products.glb', (s) => { s.position.copy(SHOW); });
+const reef = [
+  (s) => { s.position.set(0.4, -0.2, 0); },
+  (s) => { s.position.set(-3.2, -0.3, -2.5); s.scale.setScalar(.8); s.rotation.y = 1.4; },
+  (s) => { s.position.set(3.6, -0.3, -3.5); s.scale.setScalar(.9); s.rotation.y = -2; },
+];
+if (!isMobile) reef.push(
+  (s) => { s.position.set(-9, -0.3, -14); s.rotation.y = 0.6; },
+  (s) => { s.position.set(9.5, -0.3, -14); s.scale.setScalar(1.1); });
+load('assets/models/coral.glb', reef);
+load('assets/models/fish.glb', [(s) => { s.position.set(0, 0, -1); }]);
+load('assets/models/products.glb', [(s) => { s.position.copy(SHOW); }]);
 gemLight.position.set(0, 5, -6); gemLight.target.position.copy(SHOW); gemLight.angle = 0.9; scene.add(gemLight.target);
 
 // camera shots, one per section (sections pick theirs with data-shot)
@@ -84,7 +103,7 @@ const productShot = (i, cardLeft) => {
   return { pos: V(x + (cardLeft ? 0.4 : -0.4), 1.8, -5.9), look: V(x + (cardLeft ? -1.0 : 1.0), 1.1, -9) };
 };
 const SHOTS = {
-  hero:    { pos: V(0.3, 1.6, 6.2), look: V(0, 1.1, 0) },
+  hero:    isMobile ? { pos: V(0.3, 2.4, 10.5), look: V(0, 0.3, 0) } : { pos: V(0.3, 1.6, 6.2), look: V(0, 1.1, 0) },
   about:   { pos: V(-3.0, 1.0, 3.0), look: V(0.5, 1.0, -0.5) },
   process: { pos: V(2.8, 1.3, 2.6), look: V(-0.8, 1.1, -0.8) },
   p0: productShot(0, true), p1: productShot(1, false), p2: productShot(2, true), p3: productShot(3, false),
