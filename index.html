@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Red Coral · Mediterranean Coral Gems from Bizerte</title>
+  <meta name="description" content="Red Coral supplies natural Mediterranean red coral gems for jewelry, sourced from the waters of Bizerte, Tunisia.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <script type="importmap">
+  { "imports": {
+      "three": "./vendor/three/three.module.js",
+      "three/addons/": "./vendor/three/addons/"
+  } }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="loader"><span>Diving into the Mediterranean…</span><div class="bar"><i id="loadbar"></i></div></div>
+
+  <header class="nav">
+    <a href="#top" class="logo">RED&nbsp;CORAL</a>
+    <nav>
+      <a href="#origin">Origin</a>
+      <a href="#collection">Collection</a>
+      <a href="#craft">Craft</a>
+      <a href="#contact">Contact</a>
+    </nav>
+  </header>
+
+  <main>
+    <section id="top" class="panel hero">
+      <p class="eyebrow">Mediterranean · Bizerte, Tunisia</p>
+      <h1>The living red<br><em>of the sea</em></h1>
+      <p class="lead">Natural red coral gems, hand‑selected from the deep waters off Bizerte and polished for fine jewelry.</p>
+      <div class="cta"><a class="btn" href="#collection">Explore the gems</a><a class="btn ghost" href="#contact">Wholesale enquiry</a></div>
+      <p class="scroll-hint">Scroll to dive ↓</p>
+    </section>
+
+    <section id="origin" class="panel right">
+      <div class="card">
+        <p class="eyebrow">Origin</p>
+        <h2>Born off the coast of Bizerte</h2>
+        <p>Where the Mediterranean meets Tunisia's northern shore, <em>Corallium rubrum</em> grows slowly on shaded rocky reefs. Its deep, even red has been prized by jewelers for centuries.</p>
+        <ul class="facts">
+          <li><b>Species</b><span>Corallium rubrum</span></li>
+          <li><b>Sea</b><span>Mediterranean</span></li>
+          <li><b>Origin</b><span>Bizerte, Tunisia</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="collection" class="panel left">
+      <div class="card">
+        <p class="eyebrow">Collection</p>
+        <h2>Gems ready for your jewelry</h2>
+        <div class="grid">
+          <article><h3>Cabochons</h3><p>Smooth domed ovals for rings, pendants and earrings.</p></article>
+          <article><h3>Round beads</h3><p>Graded, drilled beads for necklaces and bracelets.</p></article>
+          <article><h3>Drops &amp; branches</h3><p>Teardrops and natural branch pieces for statement designs.</p></article>
+        </div>
+        <p class="note" data-placeholder>Placeholder: sizes, grades and prices to be confirmed by Red Coral.</p>
+      </div>
+    </section>
+
+    <section id="craft" class="panel right">
+      <div class="card">
+        <p class="eyebrow">Craft</p>
+        <h2>From reef to polished gem</h2>
+        <ol class="steps">
+          <li><b>Select</b> Each piece is chosen for colour, density and clarity of tone.</li>
+          <li><b>Shape</b> Cut and shaped by hand into cabochons, beads and drops.</li>
+          <li><b>Polish</b> Polished to a soft, glassy lustre that shows coral's natural depth.</li>
+        </ol>
+        <p class="note" data-placeholder>Placeholder: replace with Red Coral's own process and certifications.</p>
+      </div>
+    </section>
+
+    <section id="contact" class="panel center">
+      <div class="card">
+        <p class="eyebrow">Contact</p>
+        <h2>Work with Red Coral</h2>
+        <p>Jewelers, designers and wholesalers: tell us what you're making and we'll prepare a selection.</p>
+        <form class="form" onsubmit="event.preventDefault(); this.querySelector('.ok').hidden=false;">
+          <input required placeholder="Your name" aria-label="Your name">
+          <input required type="email" placeholder="Email" aria-label="Email">
+          <textarea rows="3" placeholder="What gems are you looking for?" aria-label="Message"></textarea>
+          <button class="btn" type="submit">Send enquiry</button>
+          <p class="ok" hidden>Thank you! (Demo form: not connected yet.)</p>
+        </form>
+        <p class="note" data-placeholder>Placeholder: email, phone and address in Bizerte to be added.</p>
+      </div>
+    </section>
+  </main>
+  <footer>© <span id="yr"></span> Red Coral · Bizerte, Tunisia · 3D scenes built in Blender, rendered with three.js</footer>
+  <script type="module" src="main.js"></script>
+</body>
+</html>
