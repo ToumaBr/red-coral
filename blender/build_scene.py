@@ -1,8 +1,8 @@
-"""Builds Red Coral's 3D assets in Blender and exports animated GLB files.
+"""Builds Hippo Corail's 3D assets in Blender and exports animated GLB files.
 
 Run with Blender:   blender -b -P blender/build_scene.py
 or with the bpy module:   python blender/build_scene.py
-Outputs: assets/models/coral.glb, assets/models/fish.glb (+ .blend sources).
+Outputs: assets/models/coral.glb, fish.glb, products.glb (+ .blend sources).
 """
 import bpy, math, random, os
 from mathutils import Vector
@@ -153,55 +153,135 @@ def build_fish():
             body.keyframe_insert("location", frame=f)
     export("fish")
 
-# ---------------------------------------------------------------- gems
-def build_gems():
-    """Polished red coral pieces: cabochon, round bead strand and a teardrop."""
+# ---------------------------------------------------------------- products
+LOOP = 240  # 10 s showcase loop
+
+def tube(points, radius, mat, parent, name):
+    """Curved, capped coral piece built from a bevelled bezier curve, converted to mesh."""
+    cu = bpy.data.curves.new(name, "CURVE")
+    cu.dimensions = "3D"
+    cu.bevel_depth = radius
+    cu.bevel_resolution = 4
+    cu.resolution_u = 8
+    cu.use_fill_caps = True
+    sp = cu.splines.new("BEZIER")
+    sp.bezier_points.add(len(points) - 1)
+    for bp, co in zip(sp.bezier_points, points):
+        bp.co = co
+        bp.handle_left_type = bp.handle_right_type = "AUTO"
+    ob = bpy.data.objects.new(name, cu)
+    bpy.context.collection.objects.link(ob)
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.convert(target="MESH")
+    bpy.ops.object.shade_smooth()
+    ob.data.materials.append(mat)
+    ob.parent = parent
+    return ob
+
+def bent(length, bend):
+    """Three control points of a gently curved piece centred on the origin."""
+    return [(-length / 2, 0, 0), (0, bend, random.uniform(-0.03, 0.03)), (length / 2, 0, 0)]
+
+def turntable(ob, turns=1, bob=0.06, phase=0.0, tilt=0.0):
+    for f in range(0, LOOP + 1, 6):
+        t = f / LOOP
+        ob.rotation_euler = (tilt, 0, 2 * math.pi * turns * t)
+        ob.keyframe_insert("rotation_euler", frame=f)
+        ob.location.z = bob * math.sin(2 * math.pi * 2 * t + phase)
+        ob.keyframe_insert("location", index=2, frame=f)
+
+def group(name, x):
+    g = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(g)
+    holder = bpy.data.objects.new(name + "_slot", None)
+    bpy.context.collection.objects.link(holder)
+    holder.location = (x, 0, 0)
+    g.parent = holder
+    return holder, g
+
+def build_products():
     reset()
-    gem = material("PolishedCoral", (0.80, 0.07, 0.08), 0.12)
-    gold = material("Gold", (1.0, 0.80, 0.45), 0.25)
-    gold.node_tree.nodes["Principled BSDF"].inputs["Metallic"].default_value = 1.0
-    root = bpy.data.objects.new("Gems", None)
+    bpy.context.scene.frame_end = LOOP
+    tones = [material("CoralDeep", (0.80, 0.08, 0.06), 0.18),
+             material("CoralRed", (0.90, 0.16, 0.10), 0.18),
+             material("CoralPink", (0.96, 0.40, 0.36), 0.2)]
+    red = tones[0]
+    root = bpy.data.objects.new("Products", None)
     bpy.context.collection.objects.link(root)
-    def spin(ob, turns=1, bob=0.0, phase=0.0):
-        for f in range(0, FRAMES + 1, 4):
-            ob.rotation_euler = (ob.rotation_euler.x, ob.rotation_euler.y, 2 * math.pi * turns * f / FRAMES)
-            ob.keyframe_insert("rotation_euler", frame=f)
-            if bob:
-                ob.location.z = bob * math.sin(2 * math.pi * f / FRAMES + phase)
-                ob.keyframe_insert("location", index=2, frame=f)
-    # cabochon set in a gold bezel
-    cab = bpy.data.objects.new("Cabochon", None); bpy.context.collection.objects.link(cab); cab.parent = root
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=0.5)
-    c = bpy.context.active_object; c.scale = (1.0, 0.75, 0.45); bpy.ops.object.shade_smooth()
-    c.data.materials.append(gem); c.parent = cab; c.rotation_euler = (math.pi / 2, 0, 0)
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.5, minor_radius=0.05, major_segments=64, minor_segments=12)
-    b = bpy.context.active_object; b.scale = (1.0, 0.75, 1.0); bpy.ops.object.shade_smooth()
-    b.data.materials.append(gold); b.parent = cab; b.rotation_euler = (math.pi / 2, 0, 0)
-    spin(cab, 1, 0.08, 0)
-    # bead bracelet
-    brace = bpy.data.objects.new("Bracelet", None); bpy.context.collection.objects.link(brace); brace.parent = root
-    brace.location = (1.7, 0, 0); brace.rotation_euler = (math.radians(65), 0, 0)
-    for k in range(18):
-        a = 2 * math.pi * k / 18
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=0.09 if k % 6 else 0.11,
-                                             location=(0.6 * math.cos(a), 0.6 * math.sin(a), 0))
-        bd = bpy.context.active_object; bpy.ops.object.shade_smooth()
-        bd.data.materials.append(gold if k % 6 == 0 else gem); bd.parent = brace
-    spin(brace, -1, 0.08, 2)
-    # teardrop pendant
-    pend = bpy.data.objects.new("Pendant", None); bpy.context.collection.objects.link(pend); pend.parent = root
-    pend.location = (-1.7, 0, 0)
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=0.35)
-    d = bpy.context.active_object; bpy.ops.object.shade_smooth()
-    for v in d.data.vertices:
-        if v.co.z > 0:
-            v.co.x *= 1 - v.co.z / 0.45; v.co.y *= 1 - v.co.z / 0.45; v.co.z *= 1.9
-    d.data.materials.append(gem); d.parent = pend
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.09, minor_radius=0.025, location=(0, 0, 0.78))
-    lp = bpy.context.active_object; lp.rotation_euler = (math.pi / 2, 0, 0); bpy.ops.object.shade_smooth()
-    lp.data.materials.append(gold); lp.parent = pend
-    spin(pend, 1, 0.08, 4)
-    export("gems")
+
+    # 1. Coupouligne: irregular branch segments in three size grades (large, medium, small)
+    slot, g = group("Coupouligne", -4.5)
+    slot.parent = root
+    k = 0
+    for grade, (n, ln, r, zc) in enumerate([(6, 0.55, 0.05, 0.45), (8, 0.34, 0.04, 0.0), (12, 0.18, 0.028, -0.4)]):
+        for i in range(n):
+            ob = tube(bent(ln * random.uniform(0.8, 1.2), random.uniform(-0.08, 0.08)), r, tones[k % 2], g, f"segment_{grade}_{i}")
+            a = random.uniform(0, 2 * math.pi)
+            rr = random.uniform(0.05, 0.42)
+            ob.location = (rr * math.cos(a), rr * math.sin(a), zc + random.uniform(-0.08, 0.08))
+            ob.rotation_euler = (random.uniform(-0.3, 0.3), random.uniform(-0.3, 0.3), random.uniform(0, 6.28))
+            k += 1
+    turntable(g, 1, phase=0)
+
+    # 2. Corne: long, polished, naturally curved branches
+    slot, g = group("Corne", -1.5)
+    slot.parent = root
+    for i in range(9):
+        ln = random.uniform(0.9, 1.3)
+        pts = [(-ln / 2, 0, 0), (-ln / 6, random.uniform(-0.1, 0.1), 0.05), (ln / 6, random.uniform(-0.1, 0.1), -0.04), (ln / 2, random.uniform(-0.15, 0.15), 0)]
+        ob = tube(pts, random.uniform(0.035, 0.05), tones[i % 2], g, f"branch_{i}")
+        ob.rotation_euler = (random.uniform(-0.6, 0.6), random.uniform(-0.9, 0.9), i * 0.7)
+        ob.location = (random.uniform(-0.1, 0.1), random.uniform(-0.1, 0.1), random.uniform(-0.25, 0.25))
+    turntable(g, -1, phase=1.5)
+
+    # 3. Pendentif en V: V-fork pieces arranged in a ring, each turning on itself
+    slot, g = group("PendentifV", 1.5)
+    slot.parent = root
+    for i in range(6):
+        piece = bpy.data.objects.new(f"vfork_{i}", None)
+        bpy.context.collection.objects.link(piece)
+        piece.parent = g
+        a = 2 * math.pi * i / 6
+        piece.location = (0.55 * math.cos(a), 0.55 * math.sin(a), 0.15 * math.sin(3 * a))
+        spread = random.uniform(0.38, 0.55)
+        for side in (-1, 1):
+            L = random.uniform(0.32, 0.42)
+            tip = (side * L * math.sin(spread), 0, L * math.cos(spread))
+            tube([(0, 0, -0.02), (tip[0] * 0.5 + side * 0.02, 0, tip[2] * 0.5), tip], 0.045, red, piece, f"vfork_{i}_arm{side}")
+        tube([(0, 0, -0.16), (0.01, 0, -0.08), (0, 0, 0.0)], 0.05, red, piece, f"vfork_{i}_stem")
+        for f in range(0, LOOP + 1, 6):
+            piece.rotation_euler = (0, 0.25 * math.sin(2 * math.pi * f / LOOP + i), 2 * math.pi * 2 * f / LOOP + i)
+            piece.keyframe_insert("rotation_euler", frame=f)
+    turntable(g, 1, phase=3)
+
+    # 4. Beads: round beads in red to pink tones, in a loose heap plus a strand
+    slot, g = group("Beads", 4.5)
+    slot.parent = root
+    for i in range(70):
+        u, v = random.random(), random.random()
+        th, ph = 2 * math.pi * u, math.acos(1 - v)  # upper hemisphere
+        rr = 0.45 * random.uniform(0.3, 1.0)
+        r = random.choice((0.055, 0.065, 0.075))
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=r,
+            location=(rr * math.sin(ph) * math.cos(th), rr * math.sin(ph) * math.sin(th), rr * math.cos(ph) * 0.8 - 0.25))
+        b = bpy.context.active_object
+        b.name = f"bead_{i}"
+        bpy.ops.object.shade_smooth()
+        b.data.materials.append(tones[i % 3])
+        b.parent = g
+    for i in range(24):
+        a = 2 * math.pi * i / 24
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.06,
+            location=(0.62 * math.cos(a), 0.62 * math.sin(a), 0.25 + 0.08 * math.sin(2 * a)))
+        b = bpy.context.active_object
+        b.name = f"strand_{i}"
+        bpy.ops.object.shade_smooth()
+        b.data.materials.append(tones[(i // 2) % 3])
+        b.parent = g
+    turntable(g, -1, phase=4.5)
+    export("products")
 
 def export(name):
     bpy.ops.wm.save_as_mainfile(filepath=os.path.join(ROOT, "blender", f"{name}.blend"))
@@ -215,5 +295,5 @@ if __name__ == "__main__":
     os.makedirs(OUT, exist_ok=True)
     build_coral()
     build_fish()
-    build_gems()
+    build_products()
     print("done")
